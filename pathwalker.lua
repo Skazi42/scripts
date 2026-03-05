@@ -16,12 +16,25 @@ local currentIndex = 1
 Walker.stopDist = 0.5
 Walker.sprintEnabled = true
 Walker.jumpHeight = 6 -- Global jump height capability
+Walker.sprintStartForward = 0.55
+Walker.sprintKeepForward = 0.35
+Walker.sprintStartDistance = 1.2
+Walker.sprintKeepDistance = 0.7
 
 
 Walker.forwardThreshold = 0.1 
 Walker.lateralThreshold = 0.1 
 
 Walker.jumpRayDistance = 0.9 
+local sprintHolding = false
+local sprintPressedState = false
+
+local function setSprintPressed(state)
+    if sprintPressedState ~= state then
+        player.input.setPressedSprinting(state)
+        sprintPressedState = state
+    end
+end
 
 local function clearInputs()
     player.input.setPressedForward(false)
@@ -29,7 +42,8 @@ local function clearInputs()
     player.input.setPressedLeft(false)
     player.input.setPressedRight(false)
     player.input.setPressedJump(false)
-    player.input.setPressedSprinting(false)
+    setSprintPressed(false)
+    sprintHolding = false
 end
 
 local function isOnLadder()
@@ -111,6 +125,7 @@ function Walker.followPath(path, opts)
     Walker.stopDist = opts.stopDist or 0.4
     Walker.sprintEnabled = (opts.sprint == nil) and true or opts.sprint
     Walker.jumpRayDistance = opts.jumpRayDistance or 1.5
+    sprintHolding = false
 
     Walker.active = true
 end
@@ -217,9 +232,22 @@ registerClientTick(function()
     player.input.setPressedRight(rightComp < (-0.3 * lateralCorrectionMult))    
 
     if Walker.sprintEnabled then
-        player.input.setPressedSprinting(forwardComp > 0.8 and horizontalDist > 2.0)
+        local shouldSprint = false
+        if sprintHolding then
+            shouldSprint = (forwardComp > Walker.sprintKeepForward and horizontalDist > Walker.sprintKeepDistance)
+        else
+            shouldSprint = (forwardComp > Walker.sprintStartForward and horizontalDist > Walker.sprintStartDistance)
+        end
+
+        if isOnLadder() then
+            shouldSprint = false
+        end
+
+        setSprintPressed(shouldSprint)
+        sprintHolding = shouldSprint
     else
-        player.input.setPressedSprinting(false)
+        setSprintPressed(false)
+        sprintHolding = false
     end
 
     if needsJump(dirX, dirZ) then

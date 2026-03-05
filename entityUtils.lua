@@ -6,7 +6,7 @@ local entityUtils = {}
 entityUtils.reach = 3.5 -- this one for later useage when i update the lib
 entityUtils.closest = nil -- you can set this closest global instead of declaring a new variable
 entityUtils.steps = 5 -- increasing this WILL make it look for more points BUT it comes at a price of performance, 3 is enough 4 is good 5 is preferred
-entityUtils.filter = { [player.entity] = true } -- keyed map to filder entities out (for example bots or npcs)
+entityUtils.filter = { [player.entity] = false } -- keyed map to filder entities out (for example bots or npcs)
 
 ---@return boolean returns TRUE if entity is in the files
 function entityUtils.filterEntity(entity)
@@ -60,13 +60,18 @@ function entityUtils.getClosestLivingEntity()
     local entities = world.getLivingEntities()
     for _, entity in pairs(entities) do
         if not entityUtils.filterEntity(entity) then
-            if entity.distance_to_player == 0 then return end
-            if closest == nil then
-                closest = entity
-            end
-            if entity.distance_to_player < closest.distance_to_player then
-                if entity.health ~= 0 then
-                    -- print(entity.health)
+            local hasValidBox = entity.box
+                and entity.box.maxX and entity.box.minX
+                and entity.box.maxY and entity.box.minY
+                and entity.box.maxZ and entity.box.minZ
+                and entity.box.maxX > entity.box.minX
+                and entity.box.maxY > entity.box.minY
+                and entity.box.maxZ > entity.box.minZ
+
+            if entity.distance_to_player ~= 0
+                and entity.health and entity.health > 0
+                and hasValidBox then
+                if closest == nil or entity.distance_to_player < closest.distance_to_player then
                     closest = entity
                 end
             end
